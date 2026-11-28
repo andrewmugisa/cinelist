@@ -15,6 +15,12 @@ router.post("/settings", requireAuth, settingsForm, profileController.saveSettin
 router.get("/user/settings", profileController.redirectToSettings);
 router.post("/user/settings", requireAuth, settingsForm, profileController.saveSettings);
 
+router.get("/user/:username/list/watchlist", (req, res) => {
+    return res.redirect(
+        `/user/${encodeURIComponent(req.params.username)}/list`
+    );
+});
+
 router.get("/user/:username", profileController.userProfile);
 router.get("/user/:username/list", watchlistController.userList);
 

@@ -50,7 +50,7 @@ async function renderList(req, res, owner, isOwnList) {
   const entriesByStatus = Object.fromEntries(STATUSES.map((status) => [status, []]));
   for (const item of items) entriesByStatus[item.status].push(item);
 
-  res.render("list/index", {
+  res.render("list/watchlist", {
     title: isOwnList ? "My list" : `${owner.username}'s list`,
     listOwner: {
       username: owner.username,

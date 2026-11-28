@@ -8,14 +8,23 @@ block content
   .cine-profile
 
     //- Profile background
-    header.cine-profile-banner
+    header.cine-profile-banner(
+      class=profileUser.backgroundImage ? 'has-background' : ''
+      style=profileUser.backgroundImage ? '--profile-background-image: url("' + profileUser.backgroundImage + '")' : ''
+    )
 
     .cine-profile-layout
 
       //- Left profile sidebar
       aside.cine-profile-sidebar
         .cine-profile-avatar
-          span= profileUser.username.charAt(0).toUpperCase()
+          if profileUser.profilePicture
+            img(
+              src=profileUser.profilePicture
+              alt=profileUser.username + ' profile picture'
+            )
+          else
+            span= profileUser.username.charAt(0).toUpperCase()
 
         h2.cine-profile-username= profileUser.username
 
