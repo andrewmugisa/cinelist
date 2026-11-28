@@ -20,7 +20,6 @@ router.get("/user/:username/list/watchlist", (req, res) => {
         `/user/${encodeURIComponent(req.params.username)}/list`
     );
 });
-
 router.get("/user/:username", profileController.userProfile);
 router.get("/user/:username/list", watchlistController.userList);
 
