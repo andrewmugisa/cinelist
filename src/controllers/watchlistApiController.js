@@ -71,30 +71,15 @@ async function removeEntry(req, res) {
   res.json({ message: "Removed from your list." });
 }
 
-//DELETE /api/list/:movieId/score -> remove the rating of a movie from your list
+// DELETE /api/list/:movieId/score -> remove only the score, keep the movie
 async function removeScore(req, res) {
-    const movieId = parseMovieId(req.params.movieId);
+  const movieId = parseMovieId(req.params.movieId);
+  if (!movieId) return res.status(400).json({ error: "Invalid movie id." });
 
-    if (!movieId) {
-        return res.status(400).json({ error: "Invalid movie id." });
-    }
+  const entry = await watchlistService.updateEntry(req.session.userId, movieId, { score: null });
+  if (!entry) return res.status(404).json({ error: "That movie isn't on your list." });
 
-    const entry = await watchlistService.updateEntry(
-        req.session.userId,
-        movieId,
-        { score: null }
-    );
-
-    if (!entry) {
-        return res.status(404).json({
-            error: "That movie isn't on your list.",
-        });
-    }
-
-    return res.json({
-        message: "Your rating has been removed.",
-        entry,
-    });
+  res.json(entry);
 }
 
 module.exports = { getList, createEntry, updateEntry, removeEntry, removeScore };
