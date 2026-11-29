@@ -471,8 +471,6 @@
     overflow-x: auto;
     padding: 0.25rem 0 1rem;
     scroll-behavior: smooth;
-    scrollbar-width: thin;
-    scrollbar-color: var(--movie-border) transparent;
 }
 
 .cine-person-card {

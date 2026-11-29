@@ -391,9 +391,11 @@
     }
 
     .cine-nav-links {
-        grid-column: 2;
+        grid-column: 3;
         grid-row: 1;
-    }
+        justify-self: end;
+        justify-content: flex-end;
+}
 }
 
 /* Mobile */

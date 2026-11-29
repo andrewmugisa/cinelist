@@ -25,6 +25,34 @@
     background-size: cover;
 }
 
+/* Back to profile button */
+.cine-list-back {
+    position: absolute;
+    top: 24px;
+    left: 24px;
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #24232a;
+    text-decoration: none;
+    z-index: 2;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.cine-list-back:hover {
+    background: var(--color-primary);
+    transform: translateX(-2px);
+}
+
+.cine-list-back img {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+}
+
 .cine-list-page {
     width: min(1120px, calc(100% - 2rem));
     margin: -65px auto 4rem;
@@ -117,7 +145,6 @@
     overflow-x: auto;
     border-bottom: 1px solid var(--color-border);
     background: var(--color-surface);
-    scrollbar-width: thin;
 }
 
 .cine-list-status-nav a {
@@ -541,6 +568,13 @@
 @media (max-width: 650px) {
     .cine-list-banner {
         height: 180px;
+    }
+
+    .cine-list-back {
+        top: 16px;
+        left: 16px;
+        width: 38px;
+        height: 38px;
     }
 
     .cine-list-page {

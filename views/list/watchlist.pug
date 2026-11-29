@@ -15,6 +15,12 @@ html(lang='en')
         header.cine-list-banner(
             style=listOwner.backgroundImage ? '--list-background: url("' + listOwner.backgroundImage + '")' : ''
         )
+            a.cine-list-back(
+                href=listOwner.profilePath
+                title='Back to profile'
+                aria-label='Back to profile'
+            )   
+                img(src='/images/back-button.svg' alt='')
 
         main.cine-list-page
             .cine-list-profile-row
