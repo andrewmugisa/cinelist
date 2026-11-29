@@ -2,7 +2,7 @@ const tmdb = require("../services/tmdb");
 const watchlistService = require("../services/watchlistService");
 const reviewService = require("../services/reviewService");
 const userService = require("../services/userService");
-const { parseMovieId, formatDate } = require("../utils/helpers");
+const { parseMovieId, formatDate, safeRedirectPath } = require("../utils/helpers");
 
 // Number of movies shown in each row on the home page.
 const HOME_ROW_SIZE = 10;
@@ -99,6 +99,7 @@ async function search(req, res) {
     const users = await userService.searchUsers(query);
     view.users = users.map((user) => ({
       username: user.username,
+      profilePicture: user.profilePicture || null,
       profilePath: `/user/${encodeURIComponent(user.username)}`,
       joinedDate: formatDate(user.createdAt),
     }));
@@ -126,8 +127,8 @@ function describeMovie(movie) {
   const credits = movie.credits || {};
   const videos = (movie.videos && movie.videos.results) || [];
   const trailer =
-    videos.find((v) => v.site === "YouTube" && v.type === "Trailer" && v.official) ||
-    videos.find((v) => v.site === "YouTube" && v.type === "Trailer");
+    videos.find((v) => v.site === "YouTube" && v.type === "Trailer" && v.official && v.key) ||
+    videos.find((v) => v.site === "YouTube" && v.type === "Trailer" && v.key);
 
   return {
     ...movie,
@@ -135,7 +136,7 @@ function describeMovie(movie) {
     genreNames: (movie.genres || []).map((genre) => genre.name),
     cast: (credits.cast || []).slice(0, 12),
     directors: (credits.crew || []).filter((person) => person.job === "Director"),
-    trailerUrl: trailer ? `https://www.youtube.com/watch?v=${trailer.key}` : null,
+    trailerUrl: trailer ? `https://www.youtube.com/embed/${trailer.key}`: null,
   };
 }
 
@@ -158,16 +159,24 @@ async function movieDetail(req, res) {
       statuses: watchlistService.STATUSES,
       reviews: [],
       userReview: null,
+      isFavorite: false,
     });
   }
 
   const userId = req.session.userId;
-  const [entry, reviews] = await Promise.all([
+  const [entry, reviews, user] = await Promise.all([
     userId ? watchlistService.getEntry(userId, movieId) : null,
     reviewService.getMovieReviews(movieId),
+    userId ? userService.findById(userId) : null,
   ]);
 
   const reviewItems = reviews.map((review) => reviewService.toReviewItem(review, userId));
+
+  const isFavorite = Boolean(
+        user?.favoriteMovies?.some(
+            (favorite) => Number(favorite.movieId) === movieId
+        )
+    );
 
   res.render("movies/movie", {
     title: movie.title,
@@ -176,7 +185,7 @@ async function movieDetail(req, res) {
     watchlistEntry: entry ? watchlistService.toListItem(entry) : null,
     statuses: watchlistService.STATUSES,
     reviews: reviewItems,
-    userReview: reviewItems.find((review) => review.isOwn) || null,
+    userReview: reviewItems.find((review) => review.isOwn) || null, isFavorite
   });
 }
 
@@ -203,10 +212,81 @@ async function apiSearchMovies(req, res) {
   }
 }
 
+
+async function toggleFavorite(req, res) {
+    const movieId = parseMovieId(req.params.id);
+
+    if (!movieId) return renderNotFound(res);
+
+    const redirectTo = safeRedirectPath(
+        req.body.redirectTo,
+        `/movies/${movieId}`
+    );
+
+    const user = await userService.findById(req.session.userId);
+
+    if (!user) return res.redirect("/login");
+
+    const favorites = user.favoriteMovies || [];
+
+    const alreadyFavorite = favorites.some(
+        (favorite) => Number(favorite.movieId) === movieId
+    );
+
+    let favoriteMovies;
+
+    if (alreadyFavorite) {
+        favoriteMovies = favorites.filter(
+            (favorite) => Number(favorite.movieId) !== movieId
+        );
+    } else {
+        if (favorites.length >= 10) {
+            req.flash(
+                "error",
+                "You can have at most 10 favourite movies. Remove one from Settings first."
+            );
+
+            return res.redirect(redirectTo);
+        }
+
+        try {
+            const details = await tmdb.getMovieDetails(movieId);
+            const movieSummary = tmdb.toMovieSummary(details);
+
+            favoriteMovies = [...favorites, movieSummary];
+        } catch (error) {
+            console.error("TMDB:", error.message);
+
+            req.flash(
+                "error",
+                "Could not add this movie to your favourites."
+            );
+
+            return res.redirect(redirectTo);
+        }
+    }
+
+    await userService.updateProfile(user._id, {
+        username: user.username,
+        favoriteMovies,
+    });
+
+    req.flash(
+        "success",
+        alreadyFavorite
+            ? "Movie removed from your favourites."
+            : "Movie added to your favourites."
+    );
+
+    return res.redirect(redirectTo);
+}
+
+
 module.exports = {
   getHome,
   discover,
   search,
   movieDetail,
   apiSearchMovies,
+  toggleFavorite,
 };

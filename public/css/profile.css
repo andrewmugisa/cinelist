@@ -22,7 +22,13 @@
         linear-gradient(120deg, #211a32, #29213d);
     overflow: hidden;
 }
-
+.cine-profile-banner.has-background {
+    background-image:
+        linear-gradient(rgba(10, 8, 16, 0.25), rgba(10, 8, 16, 0.55)),
+        var(--profile-background-image);
+    background-position: center;
+    background-size: cover;
+}
 .cine-profile-banner h1 {
     margin: 0;
     color: #f5f2fa;
@@ -54,7 +60,12 @@
     background: linear-gradient(145deg, #512b88, #211333);
     color: white;
 }
-
+.cine-profile-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
 .cine-profile-avatar span {
     font-size: 4rem;
     font-weight: 800;

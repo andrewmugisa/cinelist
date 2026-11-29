@@ -11,7 +11,7 @@ async function loadCurrentUser(req, res, next) {
 
   try {
     const user = await User.findById(req.session.userId)
-      .select("username lastSeenAt createdAt")
+      .select("username profilePicture lastSeenAt createdAt")
       .lean();
 
     if (!user) {

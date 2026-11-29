@@ -1,6 +1,8 @@
 const tmdb = require("../services/tmdb");
 const userService = require("../services/userService");
 const watchlistService = require("../services/watchlistService");
+const { deleteUploadedFile } = require("../middleware/upload");
+
 const {
   parseMovieId,
   validateUsername,
@@ -13,6 +15,18 @@ const MAX_FAVORITES = 10;
 
 function profilePathFor(username) {
   return `/user/${encodeURIComponent(username)}`;
+}
+
+//Change this path if you dont want to store them locally
+function uploadedImagePath(file) {
+    return file ? `/uploads/profiles/${file.filename}` : undefined;
+}
+
+async function cleanupNewUploads(profilePicture, backgroundImage) {
+    await Promise.all([
+        deleteUploadedFile(profilePicture),
+        deleteUploadedFile(backgroundImage),
+    ]);
 }
 
 // GET /profile -> the logged-in user's public profile
@@ -32,10 +46,18 @@ async function userProfile(req, res) {
     watchlistService.getRecentByStatus(user._id, "Completed", 5),
     watchlistService.countByStatus(user._id),
   ]);
+  const totalEntries = Object.values(counts).reduce(
+    (total, count) => total + count,
+    0
+  );
 
   res.render("profile/user-profile", {
     title: user.username,
-    profileUser: { username: user.username },
+    profileUser: {
+      username: user.username,
+      profilePicture: user.profilePicture,
+      backgroundImage: user.backgroundImage,
+    },
     isOwnProfile: user._id.toString() === req.session.userId,
     currentlyWatching: watching.map(watchlistService.toListItem),
     recentlyCompleted: completed.map(watchlistService.toListItem),
@@ -43,6 +65,7 @@ async function userProfile(req, res) {
     listCounts: counts,
     lastOnline: formatDateTime(user.lastSeenAt),
     joinedDate: formatDate(user.createdAt),
+    totalEntries,
   });
 }
 
@@ -58,7 +81,11 @@ async function settingsPage(req, res) {
 
   res.render("profile/settings", {
     title: "Settings",
-    profileUser: { username: user.username },
+    profileUser: {
+      username: user.username,
+      profilePicture: user.profilePicture,
+      backgroundImage: user.backgroundImage,
+    },
     favoriteMovies: (user.favoriteMovies || []).map(userService.toFavoriteItem),
   });
 }
@@ -101,6 +128,19 @@ async function saveSettings(req, res) {
   const user = await userService.findById(req.session.userId);
   if (!user) return res.redirect("/login");
 
+  const newProfilePicture = uploadedImagePath(
+        req.files?.profilePicture?.[0]
+    );
+
+    const newBackgroundImage = uploadedImagePath(
+        req.files?.backgroundImage?.[0]
+    );
+    
+    const cleanupUploads = () => cleanupNewUploads(
+        newProfilePicture,
+        newBackgroundImage
+    );
+
   const username = String(req.body.username ?? user.username).trim();
   const usernameError = validateUsername(username);
   if (usernameError) {
@@ -112,6 +152,7 @@ async function saveSettings(req, res) {
     username.toLowerCase() !== user.username.toLowerCase() &&
     (await userService.isUsernameTaken(username, user._id))
   ) {
+    await cleanupUploads();
     req.flash("error", "That username is already taken.");
     return res.redirect("/settings");
   }
@@ -130,18 +171,44 @@ async function saveSettings(req, res) {
     return res.redirect("/settings");
   }
 
-  try {
-    await userService.updateProfile(user._id, { username, favoriteMovies });
-  } catch (error) {
-    if (error.code === 11000) {
-      req.flash("error", "That username is already taken.");
-      return res.redirect("/settings");
-    }
-    throw error;
-  }
+  const updates = {
+        username,
+        favoriteMovies,
+    };
 
-  req.flash("success", "Your settings have been saved.");
-  return res.redirect("/settings");
+    if (newProfilePicture) {
+        updates.profilePicture = newProfilePicture;
+    }
+
+    if (newBackgroundImage) {
+        updates.backgroundImage = newBackgroundImage;
+    }
+
+    try {
+        await userService.updateProfile(user._id, updates);
+    } catch (error) {
+        await cleanupUploads();
+
+        if (error.code === 11000) {
+            req.flash("error", "That username is already taken.");
+            return res.redirect("/settings");
+        }
+
+        throw error;
+    }
+
+    // Delete the previous files only after the database update succeeds.
+    if (newProfilePicture && user.profilePicture) {
+        await deleteUploadedFile(user.profilePicture);
+    }
+
+    if (newBackgroundImage && user.backgroundImage) {
+        await deleteUploadedFile(user.backgroundImage);
+    }
+
+    req.flash("success", "Your settings have been saved.");
+
+    return res.redirect("/settings");
 }
 
 module.exports = {

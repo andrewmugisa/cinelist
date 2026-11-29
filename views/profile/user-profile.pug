@@ -8,14 +8,23 @@ block content
   .cine-profile
 
     //- Profile background
-    header.cine-profile-banner
+    header.cine-profile-banner(
+      class=profileUser.backgroundImage ? 'has-background' : ''
+      style=profileUser.backgroundImage ? '--profile-background-image: url("' + profileUser.backgroundImage + '")' : ''
+    )
 
     .cine-profile-layout
 
       //- Left profile sidebar
       aside.cine-profile-sidebar
         .cine-profile-avatar
-          span= profileUser.username.charAt(0).toUpperCase()
+          if profileUser.profilePicture
+            img(
+              src=profileUser.profilePicture
+              alt=profileUser.username + ' profile picture'
+            )
+          else
+            span= profileUser.username.charAt(0).toUpperCase()
 
         h2.cine-profile-username= profileUser.username
 
@@ -31,7 +40,7 @@ block content
         .cine-profile-actions
           a.cine-button.cine-button-primary(
             href='/user/' + encodeURIComponent(profileUser.username) + '/list'
-          ) View List
+        ) View List
 
           if isOwnProfile
             a.cine-button.cine-button-secondary(href='/settings') Edit Profile
@@ -40,6 +49,10 @@ block content
         .cine-profile-stats
           h3 Collection Statistics
 
+          .cine-profile-stat
+            span Total Entries
+            strong= totalEntries
+            
           .cine-profile-stat
             span Plan to Watch
             strong= listCounts['Plan to Watch'] || 0

@@ -35,7 +35,7 @@ header.cine-nav
         if currentUser.profilePicture
           img(src=currentUser.profilePicture, alt=currentUser.username + ' profile picture')
         else
-          img(src='../images/avatar-default.svg', alt='Default profile picture')
+          img(src='/images/avatar-default.svg', alt='Default profile picture')
     else
       a.cine-login-link(href='/login') Login
       a.cine-signup-link(href='/signup') Sign up

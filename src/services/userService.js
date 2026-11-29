@@ -1,7 +1,7 @@
 const User = require("../models/User");
 const { escapeRegex } = require("../utils/helpers");
 
-const PUBLIC_FIELDS = "username favoriteMovies lastSeenAt createdAt";
+const PUBLIC_FIELDS = "username favoriteMovies profilePicture backgroundImage lastSeenAt createdAt";
 
 function exactUsername(username) {
   return new RegExp(`^${escapeRegex(username)}$`, "i");
@@ -22,7 +22,7 @@ async function searchUsers(query, limit = 20) {
   const users = await User.find({
     username: new RegExp(escapeRegex(query), "i"),
   })
-    .select("username createdAt")
+    .select("username profilePicture createdAt")
     .limit(limit)
     .lean();
 
@@ -44,12 +44,28 @@ async function isUsernameTaken(username, exceptUserId) {
   return Boolean(existing);
 }
 
-function updateProfile(userId, { username, favoriteMovies }) {
-  return User.findByIdAndUpdate(
-    userId,
-    { $set: { username, favoriteMovies } },
-    { returnDocument: "after", runValidators: true },
-  ).lean();
+function updateProfile(userId, updates) {
+    const fieldsToUpdate = {
+        username: updates.username,
+        favoriteMovies: updates.favoriteMovies,
+    };
+
+    if (updates.profilePicture !== undefined) {
+        fieldsToUpdate.profilePicture = updates.profilePicture;
+    }
+
+    if (updates.backgroundImage !== undefined) {
+        fieldsToUpdate.backgroundImage = updates.backgroundImage;
+    }
+
+    return User.findByIdAndUpdate(
+        userId,
+        { $set: fieldsToUpdate },
+        {
+            returnDocument: "after",
+            runValidators: true,
+        },
+    ).lean();
 }
 
 // Shape used by the views for favourite movies.
