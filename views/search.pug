@@ -1,12 +1,78 @@
+
 extends layout
 
-block content
-  if tmdbError
-    p.emp-alert.emp-alert-error= tmdbError
+block pageStyles
+    link(rel='stylesheet', href='/css/discover.css')
+    link(rel='stylesheet', href='/css/search.css')
 
-  if movies && movies.length
-    .cine-grid
-      each movie in movies
-        include partials/movie-card
-  else
-    p No results found.
+block content
+    main.cine-search-page
+        header.cine-search-header
+            p.cine-search-eyebrow SEARCH
+            h1 Search results
+
+            if query
+                p.cine-search-description
+                    | Results for 
+                    strong= query
+
+        if searchType === 'user'
+            section.cine-search-users
+                if users && users.length
+                    p.cine-search-result-count
+                        | #{users.length} user(s) found
+
+                    .cine-user-results
+                        each user in users
+                            a.cine-user-result(href=user.profilePath)
+                                .cine-user-result-avatar
+                                    if user.profilePicture
+                                        img(
+                                            src=user.profilePicture
+                                            alt=user.username + ' profile picture'
+                                            loading='lazy'
+                                        )
+                                    else
+                                        span= user.username.charAt(0).toUpperCase()
+
+                                .cine-user-result-info
+                                    span.cine-user-result-username= user.username
+                else
+                    .cine-search-empty
+                        h2 No users found
+                        p We couldn't find any users matching "#{query}".
+
+        else
+            section.cine-search-movies
+                if tmdbError
+                    p.cine-alert.cine-alert-error= tmdbError
+
+                if movies && movies.length
+                    p.cine-search-result-count
+                        | #{movies.length} movie(s) found
+
+                    .cine-discover-grid
+                        each movie in movies
+                            include partials/movie-card
+
+                    nav.cine-pagination(aria-label='Search result pages')
+                        if page > 1
+                            a.cine-button.cine-button-secondary(
+                                href='/search?q=' + encodeURIComponent(query) + '&type=movie&page=' + (page - 1)
+                            ) Previous
+                        else
+                            button.cine-button.cine-button-secondary(type='button' disabled) Previous
+
+                        span.cine-pagination-info
+                            | Page #{page} of #{totalPages}
+
+                        if hasNextPage
+                            a.cine-button.cine-button-primary(
+                                href='/search?q=' + encodeURIComponent(query) + '&type=movie&page=' + (page + 1)
+                            ) Next
+                        else
+                            button.cine-button.cine-button-primary(type='button' disabled) Next
+                else if !tmdbError
+                    .cine-search-empty
+                        h2 No movies found
+                        p We couldn't find any movies matching "#{query}".

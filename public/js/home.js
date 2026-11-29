@@ -10,8 +10,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         function updateButtons() {
             const atStart = track.scrollLeft <= 1;
-            const atEnd =
-                track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
+            const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
 
             previousButton.disabled = atStart;
             nextButton.disabled = atEnd;

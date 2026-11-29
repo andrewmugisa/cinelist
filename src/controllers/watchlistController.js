@@ -50,20 +50,32 @@ async function renderList(req, res, owner, isOwnList) {
   const entriesByStatus = Object.fromEntries(STATUSES.map((status) => [status, []]));
   for (const item of items) entriesByStatus[item.status].push(item);
 
-  res.render("list/index", {
-    title: isOwnList ? "My list" : `${owner.username}'s list`,
-    listOwner: {
-      username: owner.username,
-      profilePath: `/user/${encodeURIComponent(owner.username)}`,
-    },
-    isOwnList,
-    entries: items,
-    entriesByStatus,
-    statuses: STATUSES,
-    statusFilter,
-    counts,
-    totalCount: Object.values(counts).reduce((sum, count) => sum + count, 0),
-  });
+
+    const listPath = isOwnList
+        ? "/list"
+        : `/user/${encodeURIComponent(owner.username)}/list`;
+
+    res.render("list/watchlist", {
+        title: isOwnList ? "My List" : `${owner.username}'s List`,
+        listOwner: {
+            username: owner.username,
+            profilePath: `/user/${encodeURIComponent(owner.username)}`,
+            profilePicture: owner.profilePicture || null,
+            backgroundImage: owner.backgroundImage || null,
+        },
+        listPath,
+        isOwnList,
+        entries: items,
+        entriesByStatus,
+        statuses: STATUSES,
+        statusFilter,
+        counts,
+        totalCount: Object.values(counts).reduce((sum, count) => sum + count, 0),
+        favoriteMovieIds: (owner.favoriteMovies || []).map(
+            (movie) => Number(movie.movieId)
+        ),
+    });
+
 }
 
 // GET /list (logged-in user's own list)

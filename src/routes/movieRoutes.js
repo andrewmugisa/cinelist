@@ -11,4 +11,7 @@ router.get("/movies/:id", movieController.movieDetail);
 router.post("/movies/:id/reviews", requireAuth, reviewController.saveReview);
 router.post("/movies/:id/reviews/delete", requireAuth, reviewController.deleteReview);
 
+// Favourite movies
+router.post("/movies/:id/favorite", requireAuth, movieController.toggleFavorite);
+
 module.exports = router;

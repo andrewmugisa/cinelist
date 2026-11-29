@@ -8,7 +8,13 @@ block content
     if movie
         main.cine-movie-page(data-movie-id=movie.id)
             header.cine-movie-header
-                a.cine-movie-back(href='/discover') ← Back to discover
+                if flash && flash.error
+                    p.cine-alert.cine-alert-error= flash.error
+
+                if flash && flash.success
+                    p.cine-alert= flash.success
+
+                a.cine-movie-back(href='/') ← Back to discover
                 p.cine-movie-eyebrow MOVIE DETAILS
                 h1.cine-movie-title= movie.title
 
@@ -137,9 +143,53 @@ block content
                         else
                             p.cine-movie-muted No overview is available for this movie.
 
+                    if movie.cast && movie.cast.length
+                        section.cine-movie-section.cine-people-section
+                            h2 Cast
+
+                            .cine-people-row
+                                each person in movie.cast
+                                    article.cine-person-card
+                                        .cine-person-image
+                                            if person.profile_path
+                                                img(
+                                                    src='https://image.tmdb.org/t/p/w185' + person.profile_path
+                                                    alt=person.name
+                                                    loading='lazy'
+                                                )
+                                            else
+                                                span= person.name ? person.name.charAt(0).toUpperCase() : '?'
+
+                                        .cine-person-info
+                                            h3= person.name
+                                            if person.character
+                                                p= person.character
+
+                    if movie.directors && movie.directors.length
+                        section.cine-movie-section.cine-people-section
+                            h2 Director#{movie.directors.length === 1 ? '' : 's'}
+
+                            .cine-people-row
+                                each person in movie.directors
+                                    article.cine-person-card
+                                        .cine-person-image
+                                            if person.profile_path
+                                                img(
+                                                    src='https://image.tmdb.org/t/p/w185' + person.profile_path
+                                                    alt=person.name
+                                                    loading='lazy'
+                                                )
+                                            else
+                                                span= person.name ? person.name.charAt(0).toUpperCase() : '?'
+
+                                        .cine-person-info
+                                            h3= person.name
+                                            p Director
+
                     if movie.trailerUrl
                         section.cine-movie-section.cine-movie-trailer
                             h2 Official trailer
+
                             .cine-trailer-container
                                 iframe(
                                     src=movie.trailerUrl
@@ -147,6 +197,7 @@ block content
                                     allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
                                     allowfullscreen
                                     loading='lazy'
+                                    referrerpolicy='strict-origin-when-cross-origin'
                                 )
 
             if currentUser

@@ -29,6 +29,15 @@ const userSchema = new mongoose.Schema(
       lowercase: true,
     },
     passwordHash: { type: String, required: true },
+    
+    profilePicture: {
+        type: String,
+        default: null,
+    },
+    backgroundImage: {
+        type: String,
+        default: null,
+    },
     favoriteMovies: {
       type: [favoriteMovieSchema],
       default: [],
