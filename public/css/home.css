@@ -135,7 +135,7 @@
 /* Horizontal movie carousel */
 .cine-carousel-track {
     display: grid;
-    grid-auto-columns: calc((100% - 4 * 1rem) / 5);
+    grid-auto-columns: clamp(170px, 14vw, 210px);
     grid-auto-flow: column;
     gap: 1rem;
     overflow-x: auto;
@@ -181,7 +181,7 @@
     }
 
     .cine-carousel-track {
-        grid-auto-columns: calc((100% - 2 * 1rem) / 3);
+        grid-auto-columns: 180px;
     }
 }
 

@@ -1,48 +1,225 @@
-extends ../layout
+doctype html
+html(lang='en')
+    head
+        meta(charset='UTF-8')
+        meta(name='viewport', content='width=device-width, initial-scale=1')
 
-block content
-  section.cine-section
-    .cine-section-heading
-      div
-        h1 My Watchlist
-        p Manage the movies you’ve saved.
-      a.btn-emp-secondary(href='/') Browse movies
+        title= title + ' | CineList'
 
-    form(method='GET' action='/watchlist')
-      label(for='watchlist-search') Movie title
-      input#watchlist-search.emp-input(type='search' name='q' value=q)
-      label(for='watchlist-status') Watch status
-      select#watchlist-status.emp-input(name='status')
-        option(value='') All statuses
-        each option in statuses
-          option(value=option selected=status === option)= option
-      button.btn-emp-primary(type='submit') Apply filters
-      if q || status
-        a(href='/watchlist') Clear filters
+        link(rel='stylesheet', href='/css/tokens.css')
+        link(rel='stylesheet', href='/css/style.css')
+        link(rel='stylesheet', href='/css/cinelist.css')
+        link(rel='stylesheet', href='/css/list.css')
 
-    if entries.length
-      .cine-grid
-        each entry in entries
-          - const movieTitle = entry.title || 'Movie #' + entry.movieId
-          article.cine-movie-card
-            .cine-movie-info
-              h2= movieTitle
-              p= entry.status
-              if entry.score != null
-                p Score: #{entry.score}/10
-              if entry.notes
-                p= entry.notes
-              form(method='POST' action='/watchlist/' + entry._id + '/status')
-                input(type='hidden' name='_csrf' value=csrfToken)
-                label(for='status-' + entry._id) Watch status for #{movieTitle}
-                select.emp-input(id='status-' + entry._id name='status')
-                  each option in statuses
-                    option(value=option selected=entry.status === option)= option
-                button.btn-emp-secondary(type='submit') Update status
-              form(method='POST' action='/watchlist/' + entry._id + '/delete')
-                input(type='hidden' name='_csrf' value=csrfToken)
-                button.btn-emp-secondary(type='submit' aria-label='Remove ' + movieTitle) Remove
-    else if q || status
-      p No saved movies match your filters.
-    else
-      p Your watchlist is empty. Browse movies to find something to save.
+    body.cinelist-body.cine-list-body
+        header.cine-list-banner(
+            style=listOwner.backgroundImage ? '--list-background: url("' + listOwner.backgroundImage + '")' : ''
+        )
+
+        main.cine-list-page
+            .cine-list-profile-row
+                a.cine-list-avatar(href=listOwner.profilePath)
+                    if listOwner.profilePicture
+                        img(
+                            src=listOwner.profilePicture
+                            alt=listOwner.username + ' profile picture'
+                        )
+                    else
+                        span= listOwner.username.charAt(0).toUpperCase()
+
+                .cine-list-profile-actions
+                    a.cine-list-home(href='/' title='Home' aria-label='Home')
+                        img(src='/images/home-button.svg' alt='')
+
+                    .cine-list-owner
+                        h1= listOwner.username
+                        p= totalCount + ' movies in collection'
+
+            nav.cine-list-status-nav(aria-label='Filter movies by status')
+                a(
+                    href=listPath
+                    class=!statusFilter ? 'is-active' : ''
+                )
+                    | All Movies
+                    span= totalCount
+
+                each status in statuses
+                    a(
+                        href=listPath + '?status=' + encodeURIComponent(status)
+                        class=statusFilter === status ? 'is-active' : ''
+                    )
+                        | #{status}
+                        span= counts[status] || 0
+
+            if flash && flash.error
+                .cine-list-alert.cine-list-alert-error= flash.error
+
+            if flash && flash.success
+                .cine-list-alert.cine-list-alert-success= flash.success
+
+            if isOwnList
+                section.cine-list-add-section
+                    button#cine-list-add-toggle.cine-button.cine-button-primary(
+                        type='button'
+                        aria-expanded='false'
+                        aria-controls='cine-list-add-panel'
+                    )
+                        span +
+                        | Add to List
+
+                    .cine-list-add-panel#cine-list-add-panel(hidden)
+                        h2 Add a movie
+
+                        label(for='cine-list-search') Search for a movie
+                        input#cine-list-search(
+                            type='search'
+                            placeholder='Search movie titles...'
+                            autocomplete='off'
+                        )
+
+                        p.cine-list-search-message#cine-list-search-message(
+                            aria-live='polite'
+                        )
+
+                        .cine-list-search-results#cine-list-search-results
+
+            section.cine-list-entries-section
+                if statusFilter
+                    .cine-list-section-heading
+                        h2= statusFilter
+                        span= entries.length + ' movies'
+                else
+                    .cine-list-section-heading
+                        h2 All Movies
+                        span= entries.length + ' movies'
+
+                if entries.length
+                    .cine-list-entries
+                        each entry, index in entries
+                            - const isFavorite = favoriteMovieIds.includes(Number(entry.movieId))
+
+                            article.cine-list-entry(
+                                data-movie-id=entry.movieId
+                                data-current-score=entry.score == null ? '' : entry.score
+                            )
+                                a.cine-list-poster(
+                                    href='/movies/' + entry.movieId
+                                    aria-label='View ' + entry.title
+                                )
+                                    span.cine-list-number= index + 1
+
+                                    if entry.posterPath
+                                        img(
+                                            src='https://image.tmdb.org/t/p/w185' + entry.posterPath
+                                            alt=entry.title + ' poster'
+                                            loading='lazy'
+                                        )
+                                    else
+                                        .cine-list-no-poster No poster
+
+                                .cine-list-entry-main
+                                    .cine-list-entry-heading
+                                        div
+                                            a.cine-list-title(
+                                                href='/movies/' + entry.movieId
+                                            )= entry.title
+
+                                            if entry.releaseYear
+                                                span.cine-list-year= entry.releaseYear
+
+                                        if isOwnList
+                                            button.cine-list-edit-toggle(
+                                                type='button'
+                                                aria-expanded='false'
+                                            )
+                                                | Edit
+
+                                    .cine-list-entry-details
+                                        span.cine-list-status= entry.status
+
+                                        if entry.score != null
+                                            span.cine-list-score ★ #{entry.score}/10
+                                        else
+                                            span.cine-list-score.is-unrated Not rated
+
+                                    if isOwnList
+                                        .cine-list-edit-panel(hidden)
+                                            .cine-list-edit-fields
+                                                .cine-list-edit-field
+                                                    label(
+                                                        for='status-' + entry.movieId
+                                                    ) Watch status
+
+                                                    select.cine-list-select(
+                                                        id='status-' + entry.movieId
+                                                        data-edit-status
+                                                    )
+                                                        each status in statuses
+                                                            option(
+                                                                value=status
+                                                                selected=entry.status === status
+                                                            )= status
+
+                                                .cine-list-edit-field
+                                                    label(
+                                                        for='score-' + entry.movieId
+                                                    ) Your score
+
+                                                    select.cine-list-select(
+                                                        id='score-' + entry.movieId
+                                                        data-edit-score
+                                                    )
+                                                        option(value='') Not rated
+                                                        each score in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+                                                            option(
+                                                                value=score
+                                                                selected=entry.score === score
+                                                            ) #{score} / 10
+
+                                            .cine-list-edit-actions
+                                                button.cine-button.cine-button-primary(
+                                                    type='button'
+                                                    data-action='save'
+                                                ) Save Changes
+
+                                                form(
+                                                    method='POST'
+                                                    action='/movies/' + entry.movieId + '/favorite'
+                                                )
+                                                    input(
+                                                        type='hidden'
+                                                        name='redirectTo'
+                                                        value=listPath + (statusFilter ? '?status=' + encodeURIComponent(statusFilter) : '')
+                                                    )
+
+                                                    button.cine-button.cine-button-secondary(
+                                                        type='submit'
+                                                    )
+                                                        if isFavorite
+                                                            | ♥ Remove Favourite
+                                                        else
+                                                            | ♡ Add Favourite
+
+                                                button.cine-button.cine-button-danger(
+                                                    type='button'
+                                                    data-action='remove'
+                                                ) Remove from List
+
+                                            p.cine-list-edit-message(
+                                                data-edit-message
+                                                aria-live='polite'
+                                            )
+
+                else
+                    .cine-list-empty
+                        h3 Nothing here yet
+                        if isOwnList
+                            p Add movies to your collection and they'll appear here.
+                            button.cine-button.cine-button-primary(
+                                type='button'
+                                data-open-add
+                            ) Find Movies
+                        else
+                            p This section of the collection is empty.
+
+        script(src='/js/list.js' defer)

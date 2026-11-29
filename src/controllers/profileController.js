@@ -46,6 +46,10 @@ async function userProfile(req, res) {
     watchlistService.getRecentByStatus(user._id, "Completed", 5),
     watchlistService.countByStatus(user._id),
   ]);
+  const totalEntries = Object.values(counts).reduce(
+    (total, count) => total + count,
+    0
+  );
 
   res.render("profile/user-profile", {
     title: user.username,
@@ -61,6 +65,7 @@ async function userProfile(req, res) {
     listCounts: counts,
     lastOnline: formatDateTime(user.lastSeenAt),
     joinedDate: formatDate(user.createdAt),
+    totalEntries,
   });
 }
 
